@@ -29,7 +29,7 @@ ALTITUDE_AUTH_MODE=proxy ALTITUDE_ALLOWED_EMAILS=you@example.com ./altitude
 PostgreSQL:
 
 ```sh
-DATABASE_URL='postgres://atlas:atlas@localhost:5432/ALTITUDE?sslmode=disable' ./altitude
+DATABASE_URL='postgres://altitude:altitude@localhost:5432/ALTITUDE?sslmode=disable' ./altitude
 ```
 
 Docker (SQLite in a volume; set your email in `docker-compose.yml` first):
@@ -42,17 +42,17 @@ docker compose up -d
 use that.
 
 Or run the published image (built for `linux/amd64` and `linux/arm64` on
-every release; replace `OWNER` with the GitHub account that hosts the repo):
+every release:
 
 ```sh
 docker run -d --name altitude -p 8080:8080 -v altitude-data:/data \
   -e ALTITUDE_AUTH_MODE=proxy -e ALTITUDE_ALLOWED_EMAILS=you@example.com \
-  ghcr.io/OWNER/altitude:latest
+  ghcr.io/phybros/altitude:latest
 ```
 
 Tags: `latest` and `X.Y.Z` / `X.Y` / `X` follow releases; the exact git tag
 (`vX.Y.Z`) is published too. In `docker-compose.yml`, swap `build: .` for
-`image: ghcr.io/OWNER/altitude:latest` to use it there.
+`image: ghcr.io/phybros/altitude:latest` to use it there.
 
 Building needs a C compiler, because the SQLite driver (`mattn/go-sqlite3`)
 uses cgo. The Dockerfile builds a fully static binary on a distroless base.
@@ -250,7 +250,7 @@ GitHub Actions (`.github/workflows/`):
   is published.
 - **`release.yml`** runs when any tag is pushed. It runs the same checks,
   then builds the Docker image for `linux/amd64` and `linux/arm64` and pushes
-  it to `ghcr.io/<owner>/<repo>`.
+  it to `ghcr.io/phybros/<repo>`.
 
 To cut a release:
 
@@ -265,4 +265,4 @@ Any other tag name is published as-is. The workflow uses the built-in
 `GITHUB_TOKEN`, so no secrets are needed. New GHCR packages start private:
 make it public under the package's settings on GitHub if you want anyone to
 pull it.
-# altitude
+
