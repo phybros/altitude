@@ -36,7 +36,7 @@ jobs:
     env:
       CGO_ENABLED: "1" # mattn/go-sqlite3 needs cgo
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-go@v6
         with:
