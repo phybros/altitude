@@ -1,0 +1,10 @@
+.git
+*.db
+*.db-wal
+*.db-shm
+altitude
+*.db-journal
+.env
+.env.*
+.github
+dist

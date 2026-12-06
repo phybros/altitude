@@ -1,0 +1,70 @@
+name: CI
+
+# Pull requests and pushes to main only run the checks; images are published
+# by release.yml when a tag is pushed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Lint and test (SQLite + PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: altitude
+          POSTGRES_PASSWORD: altitude
+          POSTGRES_DB: altitude_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U altitude -d altitude_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CGO_ENABLED: "1" # mattn/go-sqlite3 needs cgo
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Check go.mod and go.sum are tidy
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "These files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go build
+        run: go build ./...
+
+      # Runs every test on SQLite and, because TEST_DATABASE_URL is set, on
+      # PostgreSQL too (the separation tests cover both databases).
+      - name: go test
+        env:
+          TEST_DATABASE_URL: postgres://altitude:altitude@localhost:5432/altitude_test?sslmode=disable
+        run: go test -race -count=1 ./...

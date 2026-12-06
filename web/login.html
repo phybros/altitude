@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Altitude</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111318,#eef0f4);--mut:light-dark(#646a75,#9aa1ad);--line:light-dark(#e6e8ec,#242933)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding:24px}
+main{width:min(380px,100%)}
+.line{display:flex;gap:4px;margin-bottom:28px}.line i{height:8px;flex:1;border-radius:4px}
+h1{font-size:40px;font-weight:800;line-height:1.05;margin:0 0 8px}
+p{color:var(--mut);margin:0 0 24px}
+a.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border-radius:14px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;margin-bottom:10px}
+a.btn:hover{border-color:var(--ink)}
+a.btn svg{width:20px;height:20px;fill:currentColor}
+</style>
+</head>
+<body>
+<main>
+  <div class="line" aria-hidden="true"><i style="background:#e6261f"></i><i style="background:#0a5cff"></i><i style="background:#ffb400"></i><i style="background:#00a05a"></i><i style="background:#8a3ffc"></i></div>
+  <h1>Altitude</h1>
+  {{if .Message}}
+    <p>{{.Message}}</p>
+  {{else}}
+    <p>Sign in to see the whole state of your tree.</p>
+    {{if .GitHubConfigured}}
+      <a class="btn" href="/auth/github/start?next={{.Next}}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Continue with GitHub</a>
+    {{end}}
+    {{if .GoogleConfigured}}
+      <a class="btn" href="/auth/google/start?next={{.Next}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.39a4.6 4.6 0 0 1-2 3.02v2.5h3.23c1.9-1.74 2.98-4.3 2.98-7.33zM12 22c2.7 0 4.96-.9 6.62-2.43l-3.23-2.5c-.9.6-2.05.95-3.39.95-2.6 0-4.8-1.76-5.6-4.12H3.07v2.58A10 10 0 0 0 12 22zM6.4 13.9a6 6 0 0 1 0-3.8V7.52H3.07a10 10 0 0 0 0 8.96L6.4 13.9zM12 5.98c1.47 0 2.79.5 3.83 1.5l2.86-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.52L6.4 10.1C7.2 7.74 9.4 5.98 12 5.98z"/></svg>Continue with Google</a>
+    {{end}}
+  {{end}}
+</main>
+</body>
+</html>

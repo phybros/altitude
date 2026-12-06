@@ -1,0 +1,40 @@
+# Build output
+/altitude
+/altitude.exe
+/dist/
+/bin/
+*.test
+*.out
+coverage.*
+*.coverprofile
+
+# Local databases (SQLite file plus its WAL and shared-memory files)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+/data/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
+# Go workspace files (local multi-module setups)
+go.work
+go.work.sum
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Claude Code per-user settings
+.claude/settings.local.json

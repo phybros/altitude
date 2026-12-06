@@ -1,0 +1,38 @@
+# SQLite: everything lives in the altitude-data volume.
+#   docker compose up -d
+#
+# PostgreSQL instead: uncomment the db service and the DATABASE_URL / depends_on
+# lines below.
+
+services:
+  altitude:
+    build: .
+    # Or use the published image instead of building locally:
+    # image: ghcr.io/OWNER/altitude:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: sqlite:/data/altitude.db
+      # DATABASE_URL: postgres://atlas:atlas@db:5432/ALTITUDE?sslmode=disable
+      # Required: there is no anonymous mode. See README for oauth.
+      ALTITUDE_AUTH_MODE: proxy
+      ALTITUDE_ALLOWED_EMAILS: you@example.com
+    volumes:
+      - altitude-data:/data
+    # depends_on:
+    #   - db
+
+  # db:
+  #   image: postgres:18-alpine
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_DB: ALTITUDE
+  #     POSTGRES_USER: atlas
+  #     POSTGRES_PASSWORD: atlas
+  #   volumes:
+  #     - altitude-pg:/var/lib/postgresql
+
+volumes:
+  altitude-data:
+  # altitude-pg:
