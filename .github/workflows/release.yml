@@ -41,7 +41,7 @@ jobs:
       # v1.2.3 -> 1.2.3, 1.2, 1 and latest; any other tag is published as-is.
       # Pre-releases (v1.2.3-rc.1) don't move latest or the short tags.
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
