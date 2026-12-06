@@ -25,7 +25,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # arm64 is built under emulation so the image also runs on a Raspberry
       # Pi or an ARM server; the cgo SQLite build makes that step slow.
