@@ -364,10 +364,10 @@ function row(id,d,path){
   const chips=kids?[`${s.done}/${s.leaves}`,s.h&&fmtH(s.h)+' left',due&&!done&&`<span class="${late?'late':''}">${fmtDue(due)}</span>`]:[due&&!done&&`<span class="${late?'late':''}">${fmtDue(due)}</span>`,n.h&&fmtH(n.h),n.e&&EN[n.e]+' energy'];
   return`<div class="row${done?' done':''}${kids?' par':''}" data-id="${id}" style="--d:${d};--c:${col}"><div class="tc">
 <button class="tw${kids&&!path?'':' none'}${n.c?' shut':''}" data-a="tog" aria-label="${n.c?'Expand':'Collapse'}" ${kids&&!path?'':'tabindex="-1"'}><svg viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
-<button class="ck" data-a="done" aria-label="${done?'Mark not done':'Mark done'}">${kids?ring(s.pct,col,24):`<svg class="lf" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>`}</button>
+<button class="ck" data-a="done" aria-label="${done?'Mark not done':'Mark done'}">${kids&&!done?ring(s.pct,col,24):`<svg class="lf" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>`}</button>
 <button class="bu${kids&&n.c?' has':''}" data-a="zoom" aria-label="Zoom into ${esc(n.t)}"><i></i></button>
 <div class="tb"><div class="tx" contenteditable="true" data-ph="Type something">${esc(n.t)}</div>${n.n?`<div class="nt">${esc(n.n.split('\n')[0])}</div>`:''}${path?`<div class="pth">${esc(path)}</div>`:''}<div class="chips">${chips.filter(Boolean).join('<span>·</span>')}</div></div></div>
-<div class="cl">${kids?(due?`<span class="ru${late?' late':''}">${fmtDue(due)}</span>`:''):`<input type="date" data-f="due" value="${n.due||''}" class="${late?'late':''}" aria-label="Due date">`}</div>
+<div class="cl">${kids?(due&&!done?`<span class="ru${late?' late':''}">${fmtDue(due)}</span>`:''):`<input type="date" data-f="due" value="${n.due||''}" class="${late?'late':''}" aria-label="Due date">`}</div>
 <div class="cl"><textarea data-f="n" rows="1" placeholder="–" aria-label="Notes">${esc(n.n||'')}</textarea></div></div>`}
 function renderMap(){
   const kids=N(Z).k.filter(k=>!(hideDone&&isDone(k)));
