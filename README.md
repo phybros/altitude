@@ -1,9 +1,10 @@
 # Altitude
 
 A self-hosted outliner that works like a spreadsheet. Every item can nest,
-fold and be zoomed into, and parent items roll up their children (percent
-done, hours left, next deadline, overdue count). Zoom all the way out to see
-the state of everything at once.
+fold and be zoomed into. Any item can have its own due date, hours and
+energy, and parent items show progress (percent done) and an overdue count
+for what's inside them. Zoom all the way out to see the state of everything
+at once.
 
 It is a single Go binary. The binary serves the web app and stores the tree in
 **SQLite** or **PostgreSQL**. Open it on several devices and edits sync live.
