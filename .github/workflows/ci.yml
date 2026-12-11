@@ -38,9 +38,32 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      # setup-go's own cache is keyed on go.sum alone, so it is saved once and
+      # never refreshed. Go deletes build-cache entries whose mtime is over
+      # five days old, and the restored files keep the mtime of that first
+      # save, so after five days every run recompiled the cgo SQLite driver
+      # for -race (~40s). Instead, restore the newest cache and save a fresh
+      # one on every push to main; pull requests read main's cache.
+      - id: go
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false
+
+      - id: go-cache-paths
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ steps.go-cache-paths.outputs.build }}
+            ${{ steps.go-cache-paths.outputs.mod }}
+          key: go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-
+            go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-
 
       - name: Check go.mod and go.sum are tidy
         run: |
@@ -68,3 +91,11 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://altitude:altitude@localhost:5432/altitude_test?sslmode=disable
         run: go test -race -count=1 ./...
+
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ steps.go-cache-paths.outputs.build }}
+            ${{ steps.go-cache-paths.outputs.mod }}
+          key: go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
