@@ -250,8 +250,9 @@ GitHub Actions (`.github/workflows/`):
   `go test -race` against SQLite and a PostgreSQL service container. Nothing
   is published.
 - **`release.yml`** runs when any tag is pushed. It runs the same checks,
-  then builds the Docker image for `linux/amd64` and `linux/arm64` and pushes
-  it to `ghcr.io/phybros/<repo>`.
+  then builds the Docker image for `linux/amd64` and `linux/arm64` (each on a
+  native runner of that architecture, no emulation) and pushes one multi-arch
+  image to `ghcr.io/phybros/<repo>`.
 
 To cut a release:
 
