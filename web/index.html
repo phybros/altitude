@@ -306,14 +306,16 @@ reindex();
 function parentsUnder(z){const a=[];(function w(id){for(const k of N(id).k)if(N(k).k.length){a.push(k);w(k)}})(z);return a}
 const anyOpen=()=>parentsUnder(Z).some(id=>!N(id).c);
 function isDone(id){for(let a=id;a;a=P[a])if(N(a).x)return true;return false}
+// Only progress, the overdue count and last activity roll up. Dates, hours and
+// energy belong to each item alone, parent or not.
 function stat(id){
   if(ST[id])return ST[id];const n=N(id);let r;
-  if(!n.k.length){const d=!!n.x,due=!d&&n.due?n.due:'';r={leaves:1,done:d?1:0,h:d?0:(n.h||0),next:due,over:due&&dd(due)<0?1:0,week:due&&dd(due)<=7?1:0,u:n.u||0}}
-  else{r={leaves:0,done:0,h:0,next:'',over:0,week:0,u:n.u||0};
-    for(const k of n.k){const s=stat(k);r.leaves+=s.leaves;r.done+=s.done;r.h+=s.h;if(s.next&&(!r.next||s.next<r.next))r.next=s.next;r.over+=s.over;r.week+=s.week;r.u=Math.max(r.u,s.u)}
-    if(n.x)Object.assign(r,{done:r.leaves,h:0,next:'',over:0,week:0});
-    else if(n.due&&(!r.next||n.due<r.next))r.next=n.due}
+  if(!n.k.length)r={leaves:1,done:n.x?1:0,over:0,u:n.u||0};
+  else{r={leaves:0,done:0,over:0,u:n.u||0};
+    for(const k of n.k){const s=stat(k),c=N(k);r.leaves+=s.leaves;r.done+=s.done;r.over+=s.over+(overdue(c)?1:0);r.u=Math.max(r.u,s.u)}
+    if(n.x)Object.assign(r,{done:r.leaves,over:0})}
   r.pct=r.leaves?r.done/r.leaves:0;return ST[id]=r}
+const overdue=n=>!n.x&&!!n.due&&dd(n.due)<0;
 const quiet=id=>{const s=stat(id);return s.leaves>s.done&&ago(s.u)>=21};
 // An item's colour is the nearest chosen one on its way up to the top level;
 // with none chosen, the top-level item's automatic colour.
@@ -361,11 +363,11 @@ function match(id){
   if(hideDone&&done)return false;
   if(q&&!(n.t+' '+(n.n||'')).toLowerCase().includes(q))return false;
   if(lens==='all')return true;
-  if(n.k.length||done)return false;
+  if(done)return false;
   if(lens==='week')return!!n.due&&dd(n.due)<=7;
   if(lens==='over')return!!n.due&&dd(n.due)<0;
   if(lens==='low')return n.e==='low';
-  if(lens==='quiet')return ago(n.u||0)>=21;
+  if(lens==='quiet')return quiet(id);
   return true}
 function renderOutline(){
   const out=[];
@@ -383,11 +385,7 @@ function renderOutline(){
 // invisibly behind it so the picker still opens in the right place.
 const X_IC='<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const dateField=(attr,own,label,cls)=>`<span class="df"><button type="button" class="dv${cls}" data-pick aria-label="Due date: ${label}">${label}</button><input type="date" class="dp" ${attr} value="${esc(own||'')}" tabindex="-1" aria-hidden="true">${own?`<button type="button" class="dx" data-clear aria-label="Clear due date">${X_IC}</button>`:''}</span>`;
-// A parent with no deadline of its own shows, muted, the earliest one inside it.
-function rowDue(n,rolled,done){
-  if(n.due)return dateField('data-f="due"',n.due,fmtDue(n.due),!done&&dd(n.due)<0?' late':'');
-  if(rolled)return dateField('data-f="due"','',fmtDue(rolled),' mut'+(dd(rolled)<0?' late':''));
-  return dateField('data-f="due"','','–',' mut')}
+const rowDue=(n,done)=>n.due?dateField('data-f="due"',n.due,fmtDue(n.due),!done&&dd(n.due)<0?' late':''):dateField('data-f="due"','','–',' mut');
 const longDate=s=>parseD(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 const sheetDue=v=>dateField('data-df="due"',v,v?longDate(v):'Not set',v?'':' mut');
 function pickDate(b){const d=b.closest('.df'),i=d.querySelector('.dp');
@@ -398,14 +396,14 @@ function clearDate(b){const i=b.closest('.df').querySelector('.dp');i.value='';
 const EN={low:'Low',med:'Medium',high:'High'};
 function row(id,d,path){
   const n=N(id),s=stat(id),kids=n.k.length,col=hue(id),done=isDone(id);
-  const due=kids?s.next:n.due,late=due&&!done&&dd(due)<0;
-  const chips=kids?[`${s.done}/${s.leaves}`,s.h&&fmtH(s.h)+' left',due&&!done&&`<span class="${late?'late':''}">${fmtDue(due)}</span>`]:[due&&!done&&`<span class="${late?'late':''}">${fmtDue(due)}</span>`,n.h&&fmtH(n.h),n.e&&EN[n.e]+' energy'];
+  const late=!done&&n.due&&dd(n.due)<0;
+  const chips=[kids&&`${s.done}/${s.leaves}`,!done&&n.due&&`<span class="${late?'late':''}">${fmtDue(n.due)}</span>`,n.h&&fmtH(n.h),n.e&&EN[n.e]+' energy'];
   return`<div class="row${done?' done':''}${kids?' par':''}" data-id="${id}" style="--d:${d};--c:${col}"><div class="tc">
 <button class="tw${kids&&!path?'':' none'}${n.c?' shut':''}" data-a="tog" aria-label="${n.c?'Expand':'Collapse'}" ${kids&&!path?'':'tabindex="-1"'}><svg viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
 <button class="ck" data-a="done" aria-label="${done?'Mark not done':'Mark done'}">${kids&&!done?ring(s.pct,col,24):`<svg class="lf" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>`}</button>
 <button class="bu${kids&&n.c?' has':''}" data-a="zoom" aria-label="Zoom into ${esc(n.t)}"><i></i></button>
 <div class="tb"><div class="tx" contenteditable="true" data-ph="Type something">${esc(n.t)}</div>${n.n?`<div class="nt">${esc(n.n.split('\n')[0])}</div>`:''}${path?`<div class="pth">${esc(path)}</div>`:''}<div class="chips">${chips.filter(Boolean).join('<span>·</span>')}</div></div></div>
-<div class="cl">${rowDue(n,kids&&!done?s.next:'',done)}</div>
+<div class="cl">${rowDue(n,done)}</div>
 <div class="cl"><textarea data-f="n" rows="1" placeholder="–" aria-label="Notes">${esc(n.n||'')}</textarea></div></div>`}
 function renderMap(){
   const kids=N(Z).k.filter(k=>!(hideDone&&isDone(k)));
@@ -413,7 +411,7 @@ function renderMap(){
 function tile(id){
   const n=N(id),s=stat(id),col=hue(id),sub=n.k.filter(k=>!(hideDone&&isDone(k)));
   return`<section class="tile" style="--c:${col}"><button class="th" data-z="${id}">${ring(s.pct,col,48)}<span><b>${esc(n.t||'Untitled')}</b><small>${n.k.length?`${s.done} of ${s.leaves} done`:n.x?'Done':'Single task'}</small></span></button>
-<div class="tm">${s.over?`<span class="late">${s.over} overdue</span>`:''}${s.next?`<span>Next: ${fmtDue(s.next)}</span>`:''}${s.h?`<span>${fmtH(s.h)} left</span>`:''}${quiet(id)?`<span class="q">Quiet for ${ago(s.u)} days</span>`:''}</div>
+<div class="tm">${s.over?`<span class="late">${s.over} overdue</span>`:''}${n.due&&!isDone(id)?`<span class="${dd(n.due)<0?'late':''}">${dd(n.due)<0?'':'Due '}${fmtDue(n.due)}</span>`:''}${n.h?`<span>${fmtH(n.h)}</span>`:''}${quiet(id)?`<span class="q">Quiet for ${ago(s.u)} days</span>`:''}</div>
 ${sub.length?`<div class="mini">${sub.slice(0,5).map(k=>`<button class="mr" ${N(k).k.length?`data-z="${k}"`:`data-leaf="${k}"`}><span>${esc(N(k).t||'Untitled')}</span><i style="--p:${stat(k).pct*100}%"></i></button>`).join('')}${sub.length>5?`<button class="more" data-z="${id}">+${sub.length-5} more</button>`:''}</div>`:''}</section>`}
 
 /* ---------- caret ---------- */
@@ -545,10 +543,10 @@ sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-
 function details(id){
   detId=id;const n=N(id),kids=n.k.length,s=stat(id);snap();
   openSheet(`<h2>Details</h2><p class="sub">${esc(n.t||'Untitled')}</p>
-${kids?`<p class="sub">${s.done} of ${s.leaves} done · ${fmtH(s.h)||'0h'} left. Hours and progress roll up from the ${kids} items inside.</p>`:''}
-<label>${kids?'Own deadline (rolls up with its children)':'Due date'}${sheetDue(n.due||'')}</label>
-${kids?'':`<label>Hours of work<input type="number" data-df="h" min="0" step="0.25" inputmode="decimal" value="${n.h||''}"></label>
-<label>Energy it takes<select data-df="e"><option value="">Not set</option>${Object.keys(EN).map(e=>`<option value="${e}"${n.e===e?' selected':''}>${EN[e]}</option>`).join('')}</select></label>`}
+${kids?`<p class="sub">${s.done} of ${s.leaves} done inside.</p>`:''}
+<label>Due date${sheetDue(n.due||'')}</label>
+<label>Hours of work<input type="number" data-df="h" min="0" step="0.25" inputmode="decimal" value="${n.h||''}"></label>
+<label>Energy it takes<select data-df="e"><option value="">Not set</option>${Object.keys(EN).map(e=>`<option value="${e}"${n.e===e?' selected':''}>${EN[e]}</option>`).join('')}</select></label>
 <label>Notes<textarea data-df="n" rows="4">${esc(n.n||'')}</textarea></label>
 <div class="lbl" id="colLbl">Colour</div>${swatches(id)}
 <div class="acts"><button class="pri" data-close>Done</button></div>`)}
