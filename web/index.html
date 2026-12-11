@@ -40,6 +40,8 @@ h1{font-weight:800;font-size:clamp(32px,6vw,50px);line-height:1.05;margin:10px 0
 #ttl:hover,#ttl:focus{background:var(--sf)}
 #ttl:empty::before{content:attr(data-ph);color:var(--mut)}
 .strip{display:flex;gap:3px;height:20px;margin:16px 0 8px}
+#znote{display:block;width:calc(100% + 12px);margin:4px -6px 8px;padding:6px;min-height:2.2em;max-height:40vh;field-sizing:content;resize:none;border:1px solid transparent;border-radius:8px;background:transparent;font:inherit;font-size:15px;line-height:1.45;color:inherit}
+#znote::placeholder{color:var(--mut)}#znote:hover,#znote:focus{outline:none;background:var(--sf)}#znote[hidden]{display:none}
 .sg{flex:var(--w) 1 0;background:color-mix(in srgb,var(--c) 22%,var(--bg));position:relative;border-radius:4px;overflow:hidden;min-width:6px}
 .sg::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--c)}
 .note{margin:14px 0 0;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
@@ -50,6 +52,7 @@ h1{font-weight:800;font-size:clamp(32px,6vw,50px);line-height:1.05;margin:10px 0
   <h1 id="ttl" contenteditable="true" spellcheck="false" data-ph="Untitled" aria-label="Title">My tree</h1>
   <nav class="metro" id="metro" aria-label="Where you are"></nav>
   <div class="strip" id="strip"></div>
+  <textarea id="znote" rows="1" placeholder="Add notes" aria-label="Notes" hidden></textarea>
   <p class="note" id="sample" hidden>This is a sample tree to explore. When you're ready to make it yours: <button data-m="areas">Keep the areas, clear the tasks</button><button data-m="blank">Start blank</button></p>
 </header>
 
@@ -345,6 +348,8 @@ function render(){
   $('#metro').innerHTML=Z==='r'?'':pathOf(Z).map(id=>`<button class="stn" data-z="${id}" style="--c:${hue(id)}"><i></i><span>${esc(N(id).t||(id==='r'?'Top':'Untitled'))}</span></button>`).join('');
   $('#metro').scrollLeft=1e4;
   if(document.activeElement!==$('#ttl'))$('#ttl').textContent=z.t||'';
+  // The zoomed item's notes, editable in place. Not at the top level, which has no notes of its own.
+  $('#znote').hidden=Z==='r';if(document.activeElement!==$('#znote'))$('#znote').value=z.n||'';
   const kids=z.k.filter(k=>N(k).k.length||!hideDone||!isDone(k));
   $('#strip').innerHTML=kids.map(k=>{const t=stat(k);return`<button class="sg" data-z="${k}" style="--c:${hue(k)};--w:${t.leaves};--p:${t.pct*100}%" aria-label="${esc(N(k).t)}: ${Math.round(t.pct*100)}% done" title="${esc(N(k).t)}: ${Math.round(t.pct*100)}% done"></button>`}).join('');
   $('#strip').hidden=!kids.length;
@@ -506,6 +511,9 @@ function leftLine(id){
   if(SV&&needPull&&!holdPull())sync()}
 
 /* The big title edits whichever item is zoomed in, the root included. */
+const znote=$('#znote');
+znote.addEventListener('focus',()=>snap());
+znote.addEventListener('input',()=>{N(Z).n=znote.value||undefined;touch(Z);save()});
 const ttl=$('#ttl');
 ttl.addEventListener('focus',()=>snap());
 ttl.addEventListener('input',()=>{if(!ttl.textContent&&ttl.innerHTML)ttl.innerHTML='';N(Z).t=ttl.textContent;touch(Z);save();setHead()});
@@ -645,7 +653,7 @@ function save(){
 // changes wait until you leave the line; with a mouse and keyboard they apply
 // live and the cursor stays put. A drag in progress always waits.
 const liveWhileTyping=!matchMedia('(pointer:coarse)').matches;
-const holdPull=()=>!!(drag&&drag.on)||(!liveWhileTyping&&!!document.activeElement?.closest?.('.tx,#ttl'));
+const holdPull=()=>!!(drag&&drag.on)||(!liveWhileTyping&&!!document.activeElement?.closest?.('.tx,#ttl,#znote'));
 function renderKeepFocus(){const el=document.activeElement?.closest?.('.tx');if(el){const id=el.closest('.row').dataset.id;if(S.nodes[id]){FID=id;FOFF=caretPos(el)}}render()}
 let SV=null,needPull=false,sBusy=false,sAgain=false,ME=null,retryT=null;
 let KS=K+'srv';const FIELDS=['p','r','t','x','c','due','h','e','n','col','u'];
