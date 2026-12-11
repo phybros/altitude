@@ -286,7 +286,7 @@ function fromText(txt,S,under,idf=rid){
 // Sample items get fixed ids, so two devices seeding a new server at once land on the same rows.
 const seed=()=>{const S=blank();let i=0;fromText(SEED,S,'r',()=>'sample'+(++i));S.sample=true;return S};
 
-let S,P={},ST={},Z='r',view='outline',lens='all',q='',hideDone=false,FID=null,FOFF='end',undoS=[],detId=null;
+let S,P={},ST={},Z='r',wantZ=null,view='outline',lens='all',q='',hideDone=false,FID=null,FOFF='end',undoS=[],detId=null;
 const N=id=>S.nodes[id];
 // LK is where this browser caches the tree. On your own server it becomes per-user (see connectServer).
 let LK=K;
@@ -317,7 +317,7 @@ const pathOf=id=>{const a=[];for(let x=id;x;x=P[x])a.unshift(x);return a};
 
 /* ---------- render ---------- */
 function render(){
-  ST={};if(!S.nodes[Z])Z='r';
+  ST={};if(wantZ&&S.nodes[wantZ])Z=wantZ;if(!S.nodes[Z])Z='r';
   const z=N(Z);
   $('#metro').hidden=Z==='r';
   $('#metro').innerHTML=Z==='r'?'':pathOf(Z).map(id=>`<button class="stn" data-z="${id}" style="--c:${hue(id)}"><i></i><span>${esc(N(id).t||(id==='r'?'Top':'Untitled'))}</span></button>`).join('');
@@ -403,7 +403,7 @@ function drop(id){const sib=N(P[id]).k;sib.splice(sib.indexOf(id),1);(function r
 // An item with nothing in it at all: what Enter leaves behind when you stop adding.
 const blankItem=id=>{const n=S.nodes[id];return!!n&&id!=='r'&&!!P[id]&&!(n.t||'').trim()&&!n.k.length&&!n.n&&!n.due&&!n.h&&!n.e&&!n.col&&!n.x}
 function toggleDone(id){snap();const n=N(id);n.x=!n.x;touch(id);const ed=document.activeElement?.closest?.('.tx');commit(ed&&ed.closest('.row').dataset.id===id?id:null)}
-function zoom(id,v){Z=S.nodes[id]?id:'r';if(v)view=v;try{history.replaceState(null,'',Z==='r'?location.pathname+location.search:'#'+Z)}catch(e){}window.scrollTo(0,0);render()}
+function zoom(id,v){wantZ=null;Z=S.nodes[id]?id:'r';if(v)view=v;try{history.replaceState(null,'',Z==='r'?location.pathname+location.search:'#'+Z)}catch(e){}window.scrollTo(0,0);render()}
 function undo(){if(!undoS.length)return;S=JSON.parse(undoS.pop());reindex();render();save()}
 const curId=()=>document.activeElement?.closest?.('#list .row')?.dataset.id;
 
@@ -492,8 +492,10 @@ $('#hd').onclick=()=>{hideDone=!hideDone;try{localStorage.setItem(K+'hd',hideDon
 $('#undo').onclick=undo;
 $('#ca').onclick=()=>{const open=anyOpen();snap();parentsUnder(Z).forEach(id=>N(id).c=open);render();save()};
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea,.tx,#ttl')){e.preventDefault();undo()}if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==Z&&(S.nodes[h]||!h))zoom(h||'r')});
-{const h=location.hash.slice(1);if(S.nodes[h])Z=h}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h===Z)return;if(S.nodes[h]||!h)zoom(h||'r');else wantZ=h});
+// A deep link (#id) may name an item that isn't loaded yet: the signed-in
+// user's tree arrives later, in connectServer. Keep asking for it until then.
+wantZ=location.hash.slice(1)||null;
 
 /* ---------- sheets ---------- */
 const sheet=$('#sheet'),pane=$('#pane');
@@ -697,11 +699,13 @@ async function connectServer(){
   try{const es=new EventSource('api/events');es.addEventListener('v',e=>{if(+e.data!==SV.ver)sync()})}catch(e){}
   setInterval(()=>{if(!document.hidden)sync()},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
-  await sync();return true}
+  await sync();settleDeepLink();return true}
+// Once the tree has loaded, an id still not found isn't coming: stop waiting and fix the URL.
+function settleDeepLink(){if(!wantZ)return;const h=wantZ;wantZ=null;if(!S.nodes[h])zoom(Z)}
 
 render();
 setSync('Saved on this device');
-connectServer().then(ok=>{if(!ok)setSync('Saved on this device')});
+connectServer().then(ok=>{if(!ok){setSync('Saved on this device');settleDeepLink()}});
 }
 </script>
 </body>
