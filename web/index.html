@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Altitude</title>
+<link rel="icon" id="fav" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -110,8 +111,14 @@ main{padding-bottom:120px}
 .cl textarea{width:100%;min-height:32px;max-height:9em;field-sizing:content;resize:none;border:1px solid transparent;background:transparent;border-radius:8px;padding:6px;font:inherit;font-size:14px;line-height:1.35;color:inherit}
 .cl textarea::placeholder{color:var(--mut)}
 .cl input:hover,.cl select:hover,.cl input:focus,.cl select:focus,.cl textarea:hover,.cl textarea:focus{border-color:var(--line);background:var(--bg)}
-.cl input[type=date]:invalid,.cl input[value=""]{color:var(--mut)}
-.ru{color:var(--mut);padding:0 7px}
+.df{position:relative;display:flex;align-items:center;gap:2px;width:100%}
+.df>.dp{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;pointer-events:none}
+.df.raw>.dp{position:static;opacity:1;pointer-events:auto}.df.raw>.dv,.df.raw>.dx{display:none}
+.dv{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dv.mut{color:var(--mut)}
+.dx{flex:none;display:grid;place-items:center;color:var(--mut);border-radius:8px}.dx svg{width:14px;height:14px}
+.cl .dv{height:32px;padding:0 6px;border:1px solid transparent;border-radius:8px;font-size:14px}
+.cl .dv:hover,.cl .dv:focus-visible{border-color:var(--line);background:var(--bg)}.cl .dx{width:28px;height:32px}
+.pane .df{margin-top:6px}.pane .dv{height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}.pane .dx{width:44px;height:46px}
 .add{display:flex;align-items:center;gap:10px;min-height:48px;color:var(--mut);font-weight:600;padding-left:22px}
 .add:hover{color:var(--ink)}
 .empty{padding:40px 0;color:var(--mut);font-size:17px}
@@ -316,6 +323,19 @@ const ring=(p,c,s)=>{const r=s/2-3,C=2*Math.PI*r,h=s/2;return`<svg width="${s}" 
 const pathOf=id=>{const a=[];for(let x=id;x;x=P[x])a.unshift(x);return a};
 
 /* ---------- render ---------- */
+// The tab shows where you are: the zoomed item's name, and its progress ring
+// (or a check once it's done) as the favicon.
+let favWas='';
+function setHead(){
+  const z=N(Z),name=(z.t||'').trim()||(Z==='r'?'':'Untitled');
+  document.title=name?name+' | Altitude':'Altitude';
+  // A data-URL image can't see this page's CSS variables, so resolve the colour here.
+  let c=hue(Z);if(c.startsWith('var('))c=getComputedStyle(document.body).color;
+  const svg=Z!=='r'&&isDone(Z)
+    ?`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${c}"/><path d="M7 12.5l3.5 3.5 6.5-7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    :ring(stat(Z).pct,c,32);
+  const href='data:image/svg+xml,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
+  if(href!==favWas){favWas=href;$('#fav').href=href}}
 function render(){
   ST={};if(wantZ&&S.nodes[wantZ])Z=wantZ;if(!S.nodes[Z])Z='r';
   const z=N(Z);
@@ -329,6 +349,7 @@ function render(){
   $('#sample').hidden=!S.sample||Z!=='r';
   $('#vO').setAttribute('aria-pressed',view!=='map');$('#vM').setAttribute('aria-pressed',view==='map');
   $('#hd').setAttribute('aria-pressed',hideDone);
+  setHead();
   $('#ca').textContent=anyOpen()?'Collapse all':'Expand all';$('#ca').hidden=view==='map'&&lens==='all'&&!q||flat()||!N(Z).k.some(k=>N(k).k.length);
   $('#undo').disabled=!undoS.length;$('#undo').style.opacity=undoS.length?1:.35;
   view==='map'&&lens==='all'&&!q?renderMap():renderOutline();
@@ -357,6 +378,23 @@ function renderOutline(){
     (out.length?out.join(''):`<p class="empty">${flat()?'Nothing matches this lens here.':'Nothing here yet.'}</p>`)+
     (flat()?'':`<button class="add" id="addEnd"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add item</button>`);
 }
+// A date input's empty face ("yyyy-mm-dd" and a calendar icon) is never shown:
+// a button shows the date, or a hint, and opens the native picker, which sits
+// invisibly behind it so the picker still opens in the right place.
+const X_IC='<svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const dateField=(attr,own,label,cls)=>`<span class="df"><button type="button" class="dv${cls}" data-pick aria-label="Due date: ${label}">${label}</button><input type="date" class="dp" ${attr} value="${esc(own||'')}" tabindex="-1" aria-hidden="true">${own?`<button type="button" class="dx" data-clear aria-label="Clear due date">${X_IC}</button>`:''}</span>`;
+// A parent with no deadline of its own shows, muted, the earliest one inside it.
+function rowDue(n,rolled,done){
+  if(n.due)return dateField('data-f="due"',n.due,fmtDue(n.due),!done&&dd(n.due)<0?' late':'');
+  if(rolled)return dateField('data-f="due"','',fmtDue(rolled),' mut'+(dd(rolled)<0?' late':''));
+  return dateField('data-f="due"','','–',' mut')}
+const longDate=s=>parseD(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+const sheetDue=v=>dateField('data-df="due"',v,v?longDate(v):'Not set',v?'':' mut');
+function pickDate(b){const d=b.closest('.df'),i=d.querySelector('.dp');
+  // Without showPicker (older browsers), fall back to the plain input.
+  try{i.showPicker()}catch(e){d.classList.add('raw');i.focus()}}
+function clearDate(b){const i=b.closest('.df').querySelector('.dp');i.value='';
+  for(const t of['input','change'])i.dispatchEvent(new Event(t,{bubbles:true}))}
 const EN={low:'Low',med:'Medium',high:'High'};
 function row(id,d,path){
   const n=N(id),s=stat(id),kids=n.k.length,col=hue(id),done=isDone(id);
@@ -367,7 +405,7 @@ function row(id,d,path){
 <button class="ck" data-a="done" aria-label="${done?'Mark not done':'Mark done'}">${kids&&!done?ring(s.pct,col,24):`<svg class="lf" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>`}</button>
 <button class="bu${kids&&n.c?' has':''}" data-a="zoom" aria-label="Zoom into ${esc(n.t)}"><i></i></button>
 <div class="tb"><div class="tx" contenteditable="true" data-ph="Type something">${esc(n.t)}</div>${n.n?`<div class="nt">${esc(n.n.split('\n')[0])}</div>`:''}${path?`<div class="pth">${esc(path)}</div>`:''}<div class="chips">${chips.filter(Boolean).join('<span>·</span>')}</div></div></div>
-<div class="cl">${kids?(due&&!done?`<span class="ru${late?' late':''}">${fmtDue(due)}</span>`:''):`<input type="date" data-f="due" value="${n.due||''}" class="${late?'late':''}" aria-label="Due date">`}</div>
+<div class="cl">${rowDue(n,kids&&!done?s.next:'',done)}</div>
 <div class="cl"><textarea data-f="n" rows="1" placeholder="–" aria-label="Notes">${esc(n.n||'')}</textarea></div></div>`}
 function renderMap(){
   const kids=N(Z).k.filter(k=>!(hideDone&&isDone(k)));
@@ -409,6 +447,8 @@ const curId=()=>document.activeElement?.closest?.('#list .row')?.dataset.id;
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
+  const pk=e.target.closest('[data-pick]');if(pk)return pickDate(pk);
+  const cx=e.target.closest('[data-clear]');if(cx)return clearDate(cx);
   const z=e.target.closest('[data-z]');if(z){const id=z.dataset.z;zoom(id,view==='map'&&!N(id).k.some(k=>N(k).k.length)?'outline':null);return}
   const lf=e.target.closest('[data-leaf]');if(lf){const id=lf.dataset.leaf;FID=id;zoom(P[id],'outline');return}
   const m=e.target.closest('[data-m]');if(m)return menuAct(m.dataset.m,m);
@@ -446,7 +486,7 @@ list.addEventListener('paste',e=>{
 list.addEventListener('input',e=>{
   const el=e.target.closest('.tx');if(!el)return;if(!el.textContent&&el.innerHTML)el.innerHTML='';
   const id=el.closest('.row').dataset.id;N(id).t=el.textContent;touch(id);save();
-  if(id===Z)$('#ttl').textContent=el.textContent});
+  if(id===Z){$('#ttl').textContent=el.textContent;setHead()}});
 list.addEventListener('change',e=>{
   const f=e.target.dataset.f;if(!f)return;const id=e.target.closest('.row').dataset.id;snap();
   const v=e.target.value;if(f==='h')N(id).h=v?Math.max(0,+v):undefined;else N(id)[f]=v||undefined;touch(id);render();save()});
@@ -470,7 +510,7 @@ function leftLine(id){
 /* The big title edits whichever item is zoomed in, the root included. */
 const ttl=$('#ttl');
 ttl.addEventListener('focus',()=>snap());
-ttl.addEventListener('input',()=>{if(!ttl.textContent&&ttl.innerHTML)ttl.innerHTML='';N(Z).t=ttl.textContent;touch(Z);save()});
+ttl.addEventListener('input',()=>{if(!ttl.textContent&&ttl.innerHTML)ttl.innerHTML='';N(Z).t=ttl.textContent;touch(Z);save();setHead()});
 ttl.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();ttl.blur()}});
 ttl.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,((e.clipboardData||window.clipboardData).getData('text/plain')||'').replace(/\s*\n\s*/g,' '))});
 ttl.addEventListener('blur',()=>{render();if(SV&&needPull&&!holdPull())sync()});
@@ -506,7 +546,7 @@ function details(id){
   detId=id;const n=N(id),kids=n.k.length,s=stat(id);snap();
   openSheet(`<h2>Details</h2><p class="sub">${esc(n.t||'Untitled')}</p>
 ${kids?`<p class="sub">${s.done} of ${s.leaves} done · ${fmtH(s.h)||'0h'} left. Hours and progress roll up from the ${kids} items inside.</p>`:''}
-<label>${kids?'Own deadline (rolls up with its children)':'Due date'}<input type="date" data-df="due" value="${n.due||''}"></label>
+<label>${kids?'Own deadline (rolls up with its children)':'Due date'}${sheetDue(n.due||'')}</label>
 ${kids?'':`<label>Hours of work<input type="number" data-df="h" min="0" step="0.25" inputmode="decimal" value="${n.h||''}"></label>
 <label>Energy it takes<select data-df="e"><option value="">Not set</option>${Object.keys(EN).map(e=>`<option value="${e}"${n.e===e?' selected':''}>${EN[e]}</option>`).join('')}</select></label>`}
 <label>Notes<textarea data-df="n" rows="4">${esc(n.n||'')}</textarea></label>
@@ -517,7 +557,8 @@ function swatches(id){const cur=PAL[N(id).col]?N(id).col:'',auto=hue(id,true);
 pane.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(!b||!detId||!S.nodes[detId])return;const n=N(detId);if((n.col||'')===b.dataset.col)return;
   snap();n.col=b.dataset.col||undefined;touch(detId);save();render();pane.querySelector('.pal').outerHTML=swatches(detId)});
 pane.addEventListener('submit',e=>{if(e.target.matches('form[action="logout"]')){try{localStorage.removeItem(LK);localStorage.removeItem(KS)}catch(err){}}});
-pane.addEventListener('input',e=>{const f=e.target.dataset.df;if(!f||!detId||!S.nodes[detId])return;const v=e.target.value,n=N(detId);if(f==='h')n.h=v?Math.max(0,+v):undefined;else n[f]=v||undefined;touch(detId);save()});
+pane.addEventListener('input',e=>{const f=e.target.dataset.df;if(!f||!detId||!S.nodes[detId])return;const v=e.target.value,n=N(detId);if(f==='h')n.h=v?Math.max(0,+v):undefined;else n[f]=v||undefined;touch(detId);save();
+  if(f==='due')e.target.closest('.df').outerHTML=sheetDue(v)});
 $('#menu').onclick=()=>openSheet(`<h2>Your data</h2><p class="sub">Back it up, bring a list in, or start over.</p>
 <h3>Export</h3><div class="acts"><button data-m="copyText">Copy as indented text</button><button data-m="copyJson">Copy full backup</button></div>
 <h3>Import</h3><label>Paste an indented list (adds inside "${esc(N(Z).t)}") or a full backup (replaces everything)<textarea id="imp" rows="5" placeholder="Groceries&#10;  Milk&#10;  Eggs"></textarea></label>
